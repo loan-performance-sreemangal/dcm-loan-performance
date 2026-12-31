@@ -4,58 +4,446 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Loan Performance</title>
+<title>Loan Performance | Sreemangal</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#000000">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
+
 <style>
-:root{color-scheme:dark;--bg:#000;--card:#17171a;--line:#2a2a2f;--text:#f2f0f1;--mute:#98949a;--pink:#e2136e;--purple:#8c5aa8}
+:root{
+  color-scheme:dark;
+  --bg:#000;
+  --card:#17171a;
+  --line:#2a2a2f;
+  --text:#f2f0f1;
+  --mute:#98949a;
+  --pink:#e2136e;
+  --purple:#8c5aa8;
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif;padding:16px 16px 90px;max-width:640px;margin:auto}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font:15px/1.5 system-ui,sans-serif;
+  padding:16px 16px 90px;
+  max-width:640px;
+  margin:auto;
+}
 h1{font-size:20px;font-weight:600}
 h2{font-size:15px;margin:24px 0 8px}
 small,.m{color:var(--mute)}
-.c{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:8px 0}
+.c{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:12px 14px;
+  margin:8px 0;
+}
 .g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .g .c{margin:0}
-b.n{display:block;font-size:24px;font-variant-numeric:tabular-nums}
-.bar{height:4px;background:var(--line);border-radius:5px;overflow:hidden}
-.bar i{display:block;height:4px;background:var(--pink)}
-input,select,button{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:11px;width:100%;margin:4px 0}
+b.n{
+  display:block;
+  font-size:24px;
+  font-variant-numeric:tabular-nums;
+}
+.bar{
+  height:4px;
+  background:var(--line);
+  border-radius:5px;
+  overflow:hidden;
+}
+.bar i{
+  display:block;
+  height:4px;
+  background:var(--pink);
+}
+input,select,button{
+  font:inherit;
+  color:var(--text);
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:11px;
+  width:100%;
+  margin:4px 0;
+}
 button{cursor:pointer}
-button.p{background:var(--pink);border-color:var(--pink)}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);padding-bottom:env(safe-area-inset-bottom)}
-nav button{border:0;margin:0;color:var(--mute);border-top:2px solid transparent}
-nav button.on{color:var(--text);border-top-color:var(--pink)}
-table{width:100%;border-collapse:collapse;font-size:13px}
-td,th{padding:6px 2px;border-bottom:1px solid var(--line);text-align:right}
+button.p{
+  background:var(--pink);
+  border-color:var(--pink);
+}
+button.secondary{background:#222226}
+nav{
+  position:fixed;
+  bottom:0;
+  left:0;
+  right:0;
+  display:flex;
+  background:var(--card);
+  padding-bottom:env(safe-area-inset-bottom);
+}
+nav button{
+  border:0;
+  margin:0;
+  color:var(--mute);
+  border-top:2px solid transparent;
+}
+nav button.on{
+  color:var(--text);
+  border-top-color:var(--pink);
+}
+table{
+  width:100%;
+  border-collapse:collapse;
+  font-size:13px;
+}
+td,th{
+  padding:6px 2px;
+  border-bottom:1px solid var(--line);
+  text-align:right;
+}
 td:first-child,th:first-child{text-align:left}
+
+/* Login */
+#login{max-width:420px;margin:55px auto 20px}
+.login-card{
+  background:linear-gradient(145deg,#17171b,#0c0c0e);
+  border:1px solid #303036;
+  border-radius:18px;
+  padding:25px 20px;
+  margin:14px 0;
+}
+.brand{text-align:center;margin-bottom:25px}
+.brand h1{
+  font-size:23px;
+  letter-spacing:1.5px;
+  margin:0;
+}
+.brand small{
+  letter-spacing:3px;
+  font-size:10px;
+}
+.login-title{
+  font-size:16px;
+  font-weight:600;
+  margin-bottom:4px;
+}
+.login-sub{
+  color:var(--mute);
+  font-size:12px;
+  margin-bottom:14px;
+}
+.login-divider{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  color:var(--mute);
+  font-size:11px;
+  margin:20px 0;
+}
+.login-divider:before,.login-divider:after{
+  content:"";
+  flex:1;
+  height:1px;
+  background:var(--line);
+}
+#googleArea{
+  display:none;
+  margin-top:12px;
+}
+#googleButton{
+  display:flex;
+  justify-content:center;
+  min-height:42px;
+}
+.topbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+}
+.topbar button{
+  width:auto;
+  padding:7px 12px;
+  font-size:12px;
+}
+.role{
+  font-size:10px;
+  color:var(--pink);
+  letter-spacing:1px;
+}
+[hidden]{display:none!important}
 </style>
 </head>
+
 <body>
-<h1>Loan performance</h1>
-<div id="msg" class="m"></div>
-<div id="login"></div>
-<main></main>
-<nav></nav>
+
+<div id="login">
+  <div class="login-card">
+
+    <div class="brand">
+      <h1>LOAN PERFORMANCE</h1>
+      <small>SREEMANGAL</small>
+      <p class="m">Welcome to the Dashboard</p>
+    </div>
+
+    <div class="login-title">Viewer Login</div>
+    <div class="login-sub">Enter your shared access credentials</div>
+
+    <form id="viewerForm">
+      <input id="viewerId" placeholder="User ID" autocomplete="username" required>
+      <input id="viewerPassword" type="password" placeholder="Password" autocomplete="current-password" required>
+      <button class="p" type="submit">LOGIN AS VIEWER</button>
+    </form>
+
+    <div class="login-divider">OR</div>
+
+    <div class="login-title">Administrator</div>
+    <div class="login-sub">Authorized administrator access only</div>
+
+    <button class="secondary" type="button" id="adminButton">
+      Sign in with Google
+    </button>
+
+    <div id="googleArea">
+      <div id="googleButton"></div>
+    </div>
+
+    <p class="m" style="text-align:center;font-size:11px;margin-top:22px">
+      Secure access · Loan Performance Sreemangal
+    </p>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <div class="topbar">
+    <div>
+      <h1 style="margin-bottom:0">Loan performance</h1>
+      <div class="role" id="roleLabel"></div>
+    </div>
+    <button class="secondary" onclick="logout()">Logout</button>
+  </div>
+
+  <div id="msg" class="m"></div>
+  <main></main>
+  <nav></nav>
+</div>
 
 <script>
 'use strict';
 
 const API_URL='https://script.google.com/macros/s/AKfycbwy4pAzgnU9G63vhutrSdSy50bYKlIKzGOfG0_FiyFudZatJOanQBz3m9GEu1J3EAtwiA/exec';
+
 const CLIENT_ID='478536021918-d0jgpcqtaqu390i2i1vb725ss0qf8qbd.apps.googleusercontent.com';
+
+const $=s=>document.querySelector(s);
+
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 
 const day=s=>(s||'').slice(0,10).replace(/\//g,'-');
 
+const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+
+const tk=n=>'৳'+Number(n||0).toLocaleString('en-IN');
+
+const pc=(a,b)=>b?(100*a/b).toFixed(1)+'%':'–';
+
+let token='';
+let viewerMode=false;
+let viewerId='';
+let viewerPassword='';
+let db=null;
+let tab='Home';
+let period='Month';
+let from='';
+let to='';
+let pending=null;
+let query='';
+
+const say=t=>{
+  const el=$('#msg');
+  if(el)el.textContent=t;
+};
+
+function showApp(){
+  $('#login').hidden=true;
+  $('#app').hidden=false;
+  $('#roleLabel').textContent=
+    db.role==='admin'?'ADMINISTRATOR':'VIEWER ACCESS';
+}
+
+function showLogin(){
+  $('#app').hidden=true;
+  $('#login').hidden=false;
+  $('#googleArea').style.display='none';
+  $('#adminButton').style.display='block';
+  $('#viewerForm').reset();
+}
+
+function logout(){
+  token='';
+  viewerMode=false;
+  viewerId='';
+  viewerPassword='';
+  db=null;
+  pending=null;
+  tab='Home';
+  query='';
+  showLogin();
+  say('');
+}
+
+async function api(body){
+  const auth=viewerMode
+    ? {
+        viewerAccess:true,
+        viewerId:viewerId,
+        viewerPassword:viewerPassword
+      }
+    : {token:token};
+
+  const response=await fetch(API_URL,{
+    method:'POST',
+    headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body:JSON.stringify({...body,...auth})
+  });
+
+  const result=await response.json();
+
+  if(!result.ok)throw new Error(result.error||'API request failed');
+
+  return result.data;
+}
+
+/* Viewer login */
+
+$('#viewerForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+
+  viewerId=$('#viewerId').value.trim();
+  viewerPassword=$('#viewerPassword').value;
+  viewerMode=true;
+  token='';
+
+  try{
+    say('Verifying Viewer access...');
+
+    db=await api({action:'viewerLogin'});
+
+    if(db.role!=='viewer')throw new Error('Invalid Viewer access.');
+
+    showApp();
+    say('');
+    draw();
+
+  }catch(err){
+    viewerMode=false;
+    viewerId='';
+    viewerPassword='';
+    db=null;
+    say('Login failed: '+err.message);
+  }
+});
+
+/* Admin Google login */
+
+function initializeGoogle(){
+  if(!window.google?.accounts?.id){
+    say('Google Sign-in is loading. Please try again.');
+    return;
+  }
+
+  try{
+    google.accounts.id.initialize({
+      client_id:CLIENT_ID,
+      auto_select:false,
+      callback:async r=>{
+        token=r.credential;
+        viewerMode=false;
+        viewerId='';
+        viewerPassword='';
+
+        try{
+          say('Verifying administrator...');
+          db=await api({action:'data'});
+
+          if(db.role!=='admin'){
+            throw new Error('Administrator access required.');
+          }
+
+          showApp();
+          say('');
+          draw();
+
+        }catch(err){
+          token='';
+          db=null;
+          showLogin();
+          say('Admin login failed: '+err.message);
+        }
+      }
+    });
+
+    $('#googleButton').innerHTML='';
+
+    google.accounts.id.renderButton($('#googleButton'),{
+      theme:'filled_black',
+      size:'large',
+      shape:'rectangular',
+      text:'signin_with',
+      width:260
+    });
+
+  }catch(err){
+    say('Google Sign-in error: '+err.message);
+  }
+}
+
+$('#adminButton').addEventListener('click',()=>{
+  $('#googleArea').style.display='block';
+  $('#adminButton').style.display='none';
+  initializeGoogle();
+});
+
+/* Data loading */
+
+async function load(){
+  try{
+    say('Loading report...');
+    db=await api({action:'data'});
+    say('');
+    draw();
+  }catch(e){
+    say('Unable to load data: '+e.message);
+  }
+}
+
+/* Performance calculations */
+
 function stats(merchants,loans,from,to){
   const inR=s=>s&&day(s)>=from&&day(s)<=to;
-  const act=new Set(merchants.filter(m=>m.state==='Active').map(m=>m.wallet));
+
+  const act=new Set(
+    merchants.filter(m=>m.state==='Active').map(m=>m.wallet)
+  );
+
   const req=loans.filter(l=>inR(l['Loan Request Timestamp']));
   const st=l=>l['Loan Request Status'];
-  const applied=new Set(req.map(l=>l['Merchant Wallet']).filter(w=>act.has(w)));
-  const got=new Set(req.filter(l=>st(l)==='SUCCESSFUL'&&applied.has(l['Merchant Wallet'])).map(l=>l['Merchant Wallet']));
-  const dis=loans.filter(l=>st(l)==='SUCCESSFUL'&&inR(l['Disbursement Date']));
+
+  const applied=new Set(
+    req.map(l=>l['Merchant Wallet']).filter(w=>act.has(w))
+  );
+
+  const got=new Set(
+    req.filter(l=>st(l)==='SUCCESSFUL'&&applied.has(l['Merchant Wallet']))
+    .map(l=>l['Merchant Wallet'])
+  );
+
+  const dis=loans.filter(
+    l=>st(l)==='SUCCESSFUL'&&inR(l['Disbursement Date'])
+  );
 
   return {
     eligible:act.size,
@@ -76,47 +464,6 @@ function stats(merchants,loans,from,to){
   };
 }
 
-const $=s=>document.querySelector(s);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
-const tk=n=>'৳'+Number(n||0).toLocaleString('en-IN');
-const pc=(a,b)=>b?(100*a/b).toFixed(1)+'%':'–';
-
-let token='',db=null,tab='Home',period='Month',from='',to='',pending=null,query='';
-
-try{
-  db=JSON.parse(localStorage.getItem('db'));
-}catch(e){
-  db=null;
-}
-
-const say=t=>$('#msg').textContent=t;
-
-async function api(body){
-  const response=await fetch(API_URL,{
-    method:'POST',
-    headers:{'Content-Type':'text/plain;charset=utf-8'},
-    body:JSON.stringify({...body,token})
-  });
-
-  const result=await response.json();
-
-  if(!result.ok) throw new Error(result.error||'API request failed');
-  return result.data;
-}
-
-async function load(){
-  try{
-    say('Loading report...');
-    db=await api({action:'data'});
-    localStorage.setItem('db',JSON.stringify(db));
-    say('');
-    draw();
-  }catch(e){
-    say('Unable to load data: '+e.message);
-  }
-}
-
 function range(){
   const n=new Date();
   const t=iso(n);
@@ -131,89 +478,157 @@ function range(){
   }[period];
 }
 
-const card=(l,v,s='')=>`<div class="c"><small>${l}</small><b class="n">${v}</b><small>${s}</small></div>`;
+const card=(l,v,s='')=>
+  `<div class="c"><small>${l}</small><b class="n">${v}</b><small>${s}</small></div>`;
 
-const goal=(l,a,b)=>`<div class="c"><small>${l}</small><b class="n">${pc(a,b)}</b><div class="bar"><i style="width:${b?100*a/b:0}%"></i></div><small>${a} of ${b} merchants</small></div>`;
+const goal=(l,a,b)=>
+  `<div class="c">
+    <small>${l}</small>
+    <b class="n">${pc(a,b)}</b>
+    <div class="bar"><i style="width:${b?100*a/b:0}%"></i></div>
+    <small>${a} of ${b} merchants</small>
+  </div>`;
 
-const loan=l=>`<div class="c"><b>${esc(names()[l['Merchant Wallet']]||'Not in list')}</b><br><small>0${esc(l['Merchant Wallet'])}, requested ${day(l['Loan Request Timestamp'])}</small><br>${esc(l['Loan Request Status']||'Pending')} <small>FF: ${esc(l['FF Recommendation Status'])}</small>${l['Loan Received Amount']?`<br>${tk(+l['Loan Received Amount'])} <small>outstanding ${tk(+l['Outstanding Amount']||0)}</small>`:''}</div>`;
+const names=()=>Object.fromEntries(
+  (db.merchants||[]).map(m=>[m.wallet,m.name])
+);
 
-const names=()=>Object.fromEntries((db.merchants||[]).map(m=>[m.wallet,m.name]));
+const newest=a=>[...a].sort((x,y)=>
+  (y['Loan Request Timestamp']||'').localeCompare(x['Loan Request Timestamp']||'')
+);
 
-const newest=a=>[...a].sort((x,y)=>(y['Loan Request Timestamp']||'').localeCompare(x['Loan Request Timestamp']||''));
+const loan=l=>
+  `<div class="c">
+    <b>${esc(names()[l['Merchant Wallet']]||'Not in list')}</b><br>
+    <small>0${esc(l['Merchant Wallet'])}, requested ${day(l['Loan Request Timestamp'])}</small><br>
+    ${esc(l['Loan Request Status']||'Pending')}
+    <small>FF: ${esc(l['FF Recommendation Status'])}</small>
+    ${l['Loan Received Amount']?
+      `<br>${tk(+l['Loan Received Amount'])}
+      <small>outstanding ${tk(+l['Outstanding Amount']||0)}</small>`:''}
+  </div>`;
 
 function list(){
   const q=query.toLowerCase();
 
   return (db.merchants||[])
     .filter(m=>(m.name+m.wallet+m.address).toLowerCase().includes(q))
-    .map(m=>`<details class="c"><summary>${esc(m.name)} <small>${esc(m.state)}</small></summary><small>0${esc(m.wallet)}<br>${esc(m.address)}</small>${newest((db.loans||[]).filter(l=>l['Merchant Wallet']===m.wallet)).map(loan).join('')}</details>`)
+    .map(m=>
+      `<details class="c">
+        <summary>${esc(m.name)} <small>${esc(m.state)}</small></summary>
+        <small>0${esc(m.wallet)}<br>${esc(m.address)}</small>
+        ${newest((db.loans||[]).filter(l=>l['Merchant Wallet']===m.wallet)).map(loan).join('')}
+      </details>`
+    )
     .join('')||'<p class="m">No merchants found.</p>';
 }
+
+/* Dashboard */
 
 function draw(){
   if(!db)return;
 
   const tabs=['Home','Merchants','Loans',...(db.role==='admin'?['Upload']:[])];
 
-  $('nav').innerHTML=tabs.map(t=>`<button class="${t===tab?'on':''}" onclick="tab='${t}';draw()">${t}</button>`).join('');
+  if(!tabs.includes(tab))tab='Home';
+
+  $('nav').innerHTML=tabs.map(t=>
+    `<button class="${t===tab?'on':''}" onclick="tab='${t}';draw()">${t}</button>`
+  ).join('');
 
   const [a,b]=range();
   const s=stats(db.merchants||[],db.loans||[],a,b);
 
-  const filter=`<select onchange="period=this.value;draw()">${['Today','Week','Month','All','Custom'].map(p=>`<option ${p===period?'selected':''}>${p}</option>`).join('')}</select>`+
-    (period==='Custom'?`<div class="g"><input type="date" value="${from}" onchange="from=this.value;draw()"><input type="date" value="${to}" onchange="to=this.value;draw()"></div>`:'');
+  const filter=
+    `<select onchange="period=this.value;draw()">
+      ${['Today','Week','Month','All','Custom'].map(p=>
+        `<option ${p===period?'selected':''}>${p}</option>`
+      ).join('')}
+    </select>`+
+    (period==='Custom'?
+      `<div class="g">
+        <input type="date" value="${from}" onchange="from=this.value;draw()">
+        <input type="date" value="${to}" onchange="to=this.value;draw()">
+      </div>`:''
+    );
 
   let h='';
 
   if(tab==='Home'){
-    const months=[...new Set((db.loans||[]).map(l=>day(l['Loan Request Timestamp']).slice(0,7)))].sort().reverse();
+    const months=[
+      ...new Set((db.loans||[]).map(l=>day(l['Loan Request Timestamp']).slice(0,7)))
+    ].sort().reverse();
 
     h=filter+
-    goal('Application achievement',s.applied,s.eligible)+
-    goal('Disbursement achievement',s.got,s.applied)+
-    `<div class="g">
-    ${card('Disbursed amount',tk(s.amount),s.disbursed+' loans')}
-    ${card('Applications',s.requests)}
-    ${card('Approved',s.approved)}
-    ${card('Rejected',s.rejected)}
-    ${card('Pending',s.pending)}
-    ${card('Cancelled or expired',s.closed)}
-    </div>
-    <h2>FF recommendation</h2>
-    <div class="c">${Object.entries(s.ff).map(([k,v])=>`${esc(k)}: <b>${v}</b>`).join('<br>')||'No requests in this period.'}</div>
-    <h2>Monthly performance</h2>
-    <table><tr><th>Month<th>Applied<th>Loans<th>Amount</tr>
-    ${months.map(m=>{
-      const x=stats(db.merchants||[],db.loans||[],m+'-01',m+'-31');
-      return `<tr><td>${m}<td>${pc(x.applied,x.eligible)}<td>${x.disbursed}<td>${tk(x.amount)}`;
-    }).join('')}
-    </table>`;
+      goal('Application achievement',s.applied,s.eligible)+
+      goal('Disbursement achievement',s.got,s.applied)+
+      `<div class="g">
+        ${card('Disbursed amount',tk(s.amount),s.disbursed+' loans')}
+        ${card('Applications',s.requests)}
+        ${card('Approved',s.approved)}
+        ${card('Rejected',s.rejected)}
+        ${card('Pending',s.pending)}
+        ${card('Cancelled or expired',s.closed)}
+      </div>
+      <h2>FF recommendation</h2>
+      <div class="c">
+        ${Object.entries(s.ff).map(([k,v])=>`${esc(k)}: <b>${v}</b>`).join('<br>')||'No requests in this period.'}
+      </div>
+      <h2>Monthly performance</h2>
+      <table>
+        <tr><th>Month</th><th>Applied</th><th>Loans</th><th>Amount</th></tr>
+        ${months.map(m=>{
+          const x=stats(db.merchants||[],db.loans||[],m+'-01',m+'-31');
+          return `<tr>
+            <td>${m}</td>
+            <td>${pc(x.applied,x.eligible)}</td>
+            <td>${x.disbursed}</td>
+            <td>${tk(x.amount)}</td>
+          </tr>`;
+        }).join('')}
+      </table>`;
   }
 
   if(tab==='Merchants'){
-    h=`<input placeholder="Search name, wallet or area" value="${esc(query)}" oninput="query=this.value;$('#l').innerHTML=list()"><div id="l">${list()}</div>`;
+    h=`<input placeholder="Search name, wallet or area"
+      value="${esc(query)}"
+      oninput="query=this.value;$('#l').innerHTML=list()">
+      <div id="l">${list()}</div>`;
   }
 
   if(tab==='Loans'){
-    h=filter+(newest((db.loans||[]).filter(l=>{
-      const d=day(l['Loan Request Timestamp']);
-      return d>=a&&d<=b;
-    })).map(loan).join('')||'<p class="m">No requests in this period.</p>');
+    h=filter+
+      (newest((db.loans||[]).filter(l=>{
+        const d=day(l['Loan Request Timestamp']);
+        return d>=a&&d<=b;
+      })).map(loan).join('')||
+      '<p class="m">No requests in this period.</p>');
   }
 
-  if(tab==='Upload'){
-    h=`<select id="kind"><option value="daily">Daily loan report</option><option value="eligible">Eligible merchant list</option></select>
-    <input type="file" accept=".csv,.xlsx,.xls" onchange="pick(this.files[0])">
-    <div id="pre"></div>
-    <h2>Upload history</h2>
-    ${[...(db.uploads||[])].reverse().map(u=>`<div class="c">${esc(u.file)}<br><small>${esc(u.time.slice(0,10))} by ${esc(u.user)}: ${u.added} new, ${u.updated} updated, ${u.removed} removed</small></div>`).join('')}`;
+  if(tab==='Upload'&&db.role==='admin'){
+    h=`<select id="kind">
+        <option value="daily">Daily loan report</option>
+        <option value="eligible">Eligible merchant list</option>
+      </select>
+      <input type="file" accept=".csv,.xlsx,.xls" onchange="pick(this.files[0])">
+      <div id="pre"></div>
+      <h2>Upload history</h2>
+      ${[...(db.uploads||[])].reverse().map(u=>
+        `<div class="c">
+          ${esc(u.file)}<br>
+          <small>${esc(u.time.slice(0,10))} by ${esc(u.user)}:
+          ${u.added} new, ${u.updated} updated, ${u.removed} removed</small>
+        </div>`
+      ).join('')}`;
   }
 
   $('main').innerHTML=h;
 }
 
+/* File upload - Admin only */
+
 async function pick(f){
-  if(!f)return;
+  if(!f||db.role!=='admin')return;
 
   try{
     say('Checking file...');
@@ -231,8 +646,9 @@ async function pick(f){
       {raw:false,defval:''}
     );
 
-    const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',buf))]
-      .map(x=>x.toString(16).padStart(2,'0')).join('');
+    const hash=[...new Uint8Array(
+      await crypto.subtle.digest('SHA-256',buf)
+    )].map(x=>x.toString(16).padStart(2,'0')).join('');
 
     pending={
       action:'upload',
@@ -245,10 +661,17 @@ async function pick(f){
 
     const r=await api({...pending,dry:true});
 
-    $('#pre').innerHTML=`<div class="c">${r.rows} rows: ${r.added} new, ${r.updated} updated, ${r.removed} removed.<br>${esc(r.warning||'')}</div>
-    <button class="p" onclick="save(${!!r.warning})">${r.warning?'Confirm and save':'Save upload'}</button>`;
+    $('#pre').innerHTML=
+      `<div class="c">
+        ${r.rows} rows: ${r.added} new, ${r.updated} updated, ${r.removed} removed.<br>
+        ${esc(r.warning||'')}
+      </div>
+      <button class="p" onclick="save(${!!r.warning})">
+        ${r.warning?'Confirm and save':'Save upload'}
+      </button>`;
 
     say('');
+
   }catch(e){
     $('#pre').innerHTML='';
     say('Upload error: '+e.message);
@@ -256,6 +679,8 @@ async function pick(f){
 }
 
 async function save(force){
+  if(db.role!=='admin')return;
+
   $('#pre').innerHTML='';
 
   try{
@@ -267,41 +692,14 @@ async function save(force){
   }
 }
 
-function initializeGoogle(){
-  if(!window.google?.accounts?.id){
-    say('Google Sign-in could not load. Check your internet connection and refresh.');
-    return;
-  }
-
-  try{
-    google.accounts.id.initialize({
-      client_id:CLIENT_ID,
-      auto_select:false,
-      callback:r=>{
-        token=r.credential;
-        $('#login').innerHTML='';
-        load();
-      }
-    });
-
-    google.accounts.id.renderButton($('#login'),{
-      theme:'filled_black',
-      size:'large',
-      width:260
-    });
-  }catch(e){
-    say('Google Sign-in error: '+e.message);
-  }
-}
+/* Initial state */
 
 window.addEventListener('load',()=>{
-  draw();
+  showLogin();
 
   if('serviceWorker' in navigator){
     navigator.serviceWorker.register('sw.js').catch(()=>{});
   }
-
-  initializeGoogle();
 });
 </script>
 </body>

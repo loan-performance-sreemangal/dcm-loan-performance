@@ -19,17 +19,15 @@
   --text:#f2f0f1;
   --mute:#98949a;
   --pink:#e2136e;
-  --purple:#8c5aa8;
 }
 *{box-sizing:border-box}
 body{
-  margin:0;
+  margin:0 auto;
   background:var(--bg);
   color:var(--text);
   font:15px/1.5 system-ui,sans-serif;
   padding:16px 16px 90px;
   max-width:640px;
-  margin:auto;
 }
 h1{font-size:20px;font-weight:600}
 h2{font-size:15px;margin:24px 0 8px}
@@ -75,6 +73,8 @@ button.p{
   border-color:var(--pink);
 }
 button.secondary{background:#222226}
+button:disabled{opacity:.5;cursor:not-allowed}
+
 nav{
   position:fixed;
   bottom:0;
@@ -106,8 +106,11 @@ td,th{
 }
 td:first-child,th:first-child{text-align:left}
 
-/* Login */
-#login{max-width:420px;margin:55px auto 20px}
+/* Login screen */
+#login{
+  max-width:420px;
+  margin:55px auto 20px;
+}
 .login-card{
   background:linear-gradient(145deg,#17171b,#0c0c0e);
   border:1px solid #303036;
@@ -174,12 +177,26 @@ td:first-child,th:first-child{text-align:left}
   color:var(--pink);
   letter-spacing:1px;
 }
+#msg{
+  min-height:20px;
+  margin:10px 0;
+  font-size:13px;
+}
 [hidden]{display:none!important}
+
+@media(max-width:380px){
+  body{padding-left:10px;padding-right:10px}
+  .g{gap:6px}
+  b.n{font-size:21px}
+}
 </style>
 </head>
 
 <body>
 
+<div id="msg" class="m" role="status" aria-live="polite"></div>
+
+<!-- LOGIN -->
 <div id="login">
   <div class="login-card">
 
@@ -193,9 +210,20 @@ td:first-child,th:first-child{text-align:left}
     <div class="login-sub">Enter your shared access credentials</div>
 
     <form id="viewerForm">
-      <input id="viewerId" placeholder="User ID" autocomplete="username" required>
-      <input id="viewerPassword" type="password" placeholder="Password" autocomplete="current-password" required>
-      <button class="p" type="submit">LOGIN AS VIEWER</button>
+      <input id="viewerIdInput"
+        placeholder="User ID"
+        autocomplete="username"
+        required>
+
+      <input id="viewerPasswordInput"
+        type="password"
+        placeholder="Password"
+        autocomplete="current-password"
+        required>
+
+      <button class="p" id="viewerLoginButton" type="submit">
+        LOGIN AS VIEWER
+      </button>
     </form>
 
     <div class="login-divider">OR</div>
@@ -217,22 +245,27 @@ td:first-child,th:first-child{text-align:left}
   </div>
 </div>
 
+<!-- DASHBOARD -->
 <div id="app" hidden>
+
   <div class="topbar">
     <div>
       <h1 style="margin-bottom:0">Loan performance</h1>
       <div class="role" id="roleLabel"></div>
     </div>
+
     <button class="secondary" onclick="logout()">Logout</button>
   </div>
 
-  <div id="msg" class="m"></div>
   <main></main>
   <nav></nav>
+
 </div>
 
 <script>
 'use strict';
+
+/* CONFIGURATION */
 
 const API_URL='https://script.google.com/macros/s/AKfycbwy4pAzgnU9G63vhutrSdSy50bYKlIKzGOfG0_FiyFudZatJOanQBz3m9GEu1J3EAtwiA/exec';
 
@@ -244,11 +277,14 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 
 const day=s=>(s||'').slice(0,10).replace(/\//g,'-');
 
-const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const iso=d=>new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
 
 const tk=n=>'৳'+Number(n||0).toLocaleString('en-IN');
 
 const pc=(a,b)=>b?(100*a/b).toFixed(1)+'%':'–';
+
+
+/* APPLICATION STATE */
 
 let token='';
 let viewerMode=false;
@@ -262,24 +298,34 @@ let to='';
 let pending=null;
 let query='';
 
+let googleInitialized=false;
+
 const say=t=>{
-  const el=$('#msg');
-  if(el)el.textContent=t;
+  $('#msg').textContent=t||'';
 };
+
+
+/* LOGIN / LOGOUT */
 
 function showApp(){
   $('#login').hidden=true;
   $('#app').hidden=false;
+
   $('#roleLabel').textContent=
     db.role==='admin'?'ADMINISTRATOR':'VIEWER ACCESS';
+
+  $('#msg').textContent='';
 }
 
 function showLogin(){
   $('#app').hidden=true;
   $('#login').hidden=false;
+
   $('#googleArea').style.display='none';
   $('#adminButton').style.display='block';
+
   $('#viewerForm').reset();
+  $('#viewerLoginButton').disabled=false;
 }
 
 function logout(){
@@ -290,12 +336,20 @@ function logout(){
   db=null;
   pending=null;
   tab='Home';
+  period='Month';
+  from='';
+  to='';
   query='';
+
   showLogin();
   say('');
 }
 
+
+/* API COMMUNICATION */
+
 async function api(body){
+
   const auth=viewerMode
     ? {
         viewerAccess:true,
@@ -306,82 +360,129 @@ async function api(body){
 
   const response=await fetch(API_URL,{
     method:'POST',
-    headers:{'Content-Type':'text/plain;charset=utf-8'},
+    headers:{
+      'Content-Type':'text/plain;charset=utf-8'
+    },
     body:JSON.stringify({...body,...auth})
   });
 
+  if(!response.ok){
+    throw new Error('Server connection failed: '+response.status);
+  }
+
   const result=await response.json();
 
-  if(!result.ok)throw new Error(result.error||'API request failed');
+  if(!result.ok){
+    throw new Error(result.error||'API request failed');
+  }
 
-  return result.data;
+  /*
+    Handles both normal API responses and the
+    nested viewer response from the earlier backend.
+  */
+  let data=result.data;
+
+  if(data && data.ok===true && data.data){
+    data=data.data;
+  }
+
+  return data;
 }
 
-/* Viewer login */
+
+/* VIEWER LOGIN */
 
 $('#viewerForm').addEventListener('submit',async e=>{
+
   e.preventDefault();
 
-  viewerId=$('#viewerId').value.trim();
-  viewerPassword=$('#viewerPassword').value;
+  if($('#viewerLoginButton').disabled)return;
+
+  viewerId=$('#viewerIdInput').value.trim();
+  viewerPassword=$('#viewerPasswordInput').value;
+
   viewerMode=true;
   token='';
 
+  $('#viewerLoginButton').disabled=true;
+
   try{
+
     say('Verifying Viewer access...');
 
     db=await api({action:'viewerLogin'});
 
-    if(db.role!=='viewer')throw new Error('Invalid Viewer access.');
+    if(!db || db.role!=='viewer'){
+      throw new Error('Invalid Viewer access.');
+    }
 
     showApp();
-    say('');
     draw();
 
   }catch(err){
+
     viewerMode=false;
     viewerId='';
     viewerPassword='';
     db=null;
+
     say('Login failed: '+err.message);
+
+  }finally{
+
+    $('#viewerLoginButton').disabled=false;
+
   }
 });
 
-/* Admin Google login */
+
+/* ADMIN GOOGLE LOGIN */
 
 function initializeGoogle(){
+
+  if(googleInitialized)return;
+
   if(!window.google?.accounts?.id){
     say('Google Sign-in is loading. Please try again.');
     return;
   }
 
   try{
+
     google.accounts.id.initialize({
+
       client_id:CLIENT_ID,
+
       auto_select:false,
+
       callback:async r=>{
+
         token=r.credential;
         viewerMode=false;
         viewerId='';
         viewerPassword='';
 
         try{
+
           say('Verifying administrator...');
+
           db=await api({action:'data'});
 
-          if(db.role!=='admin'){
+          if(!db || db.role!=='admin'){
             throw new Error('Administrator access required.');
           }
 
           showApp();
-          say('');
           draw();
 
         }catch(err){
+
           token='';
           db=null;
+
           showLogin();
           say('Admin login failed: '+err.message);
+
         }
       }
     });
@@ -396,49 +497,75 @@ function initializeGoogle(){
       width:260
     });
 
+    googleInitialized=true;
+
   }catch(err){
+
     say('Google Sign-in error: '+err.message);
+
   }
 }
 
 $('#adminButton').addEventListener('click',()=>{
+
   $('#googleArea').style.display='block';
   $('#adminButton').style.display='none';
+
   initializeGoogle();
+
 });
 
-/* Data loading */
+
+/* DATA LOADING */
 
 async function load(){
+
   try{
+
     say('Loading report...');
+
     db=await api({action:'data'});
-    say('');
+
+    if(!db){
+      throw new Error('No data received.');
+    }
+
     draw();
+    say('');
+
   }catch(e){
+
     say('Unable to load data: '+e.message);
+
   }
 }
 
-/* Performance calculations */
+
+/* PERFORMANCE CALCULATIONS */
 
 function stats(merchants,loans,from,to){
+
   const inR=s=>s&&day(s)>=from&&day(s)<=to;
 
   const act=new Set(
-    merchants.filter(m=>m.state==='Active').map(m=>m.wallet)
+    merchants
+      .filter(m=>m.state==='Active')
+      .map(m=>m.wallet)
   );
 
   const req=loans.filter(l=>inR(l['Loan Request Timestamp']));
+
   const st=l=>l['Loan Request Status'];
 
   const applied=new Set(
-    req.map(l=>l['Merchant Wallet']).filter(w=>act.has(w))
+    req.map(l=>l['Merchant Wallet'])
+      .filter(w=>act.has(w))
   );
 
   const got=new Set(
-    req.filter(l=>st(l)==='SUCCESSFUL'&&applied.has(l['Merchant Wallet']))
-    .map(l=>l['Merchant Wallet'])
+    req
+      .filter(l=>st(l)==='SUCCESSFUL'&&applied.has(l['Merchant Wallet']))
+      .map(l=>l['Merchant Wallet'])
   );
 
   const dis=loans.filter(
@@ -446,46 +573,88 @@ function stats(merchants,loans,from,to){
   );
 
   return {
+
     eligible:act.size,
     applied:applied.size,
     got:got.size,
     requests:req.length,
+
     approved:req.filter(l=>l['DH Approval']==='YES').length,
-    rejected:req.filter(l=>/REJECTED/.test(st(l))).length,
-    pending:req.filter(l=>['','MDO_PENDING','FI_PENDING'].includes(st(l))).length,
-    closed:req.filter(l=>['CANCELLED','EXPIRED'].includes(st(l))).length,
+
+    rejected:req.filter(l=>/REJECTED/.test(st(l)||'')).length,
+
+    pending:req.filter(l=>
+      ['','MDO_PENDING','FI_PENDING'].includes(st(l)||'')
+    ).length,
+
+    closed:req.filter(l=>
+      ['CANCELLED','EXPIRED'].includes(st(l))
+    ).length,
+
     disbursed:dis.length,
-    amount:dis.reduce((a,l)=>a+(+l['Loan Received Amount']||0),0),
+
+    amount:dis.reduce(
+      (a,l)=>a+(+l['Loan Received Amount']||0),0
+    ),
+
     ff:req.reduce((a,l)=>{
+
       const k=l['FF Recommendation Status']||'Blank';
+
       a[k]=(a[k]||0)+1;
+
       return a;
+
     },{})
+
   };
 }
 
+
+/* DATE FILTER */
+
 function range(){
+
   const n=new Date();
   const t=iso(n);
-  const back=d=>iso(new Date(n.getFullYear(),n.getMonth(),n.getDate()-d));
+
+  const back=d=>iso(
+    new Date(n.getFullYear(),n.getMonth(),n.getDate()-d)
+  );
 
   return {
+
     Today:[t,t],
+
     Week:[back((n.getDay()+1)%7),t],
+
     Month:[t.slice(0,8)+'01',t],
+
     All:['0000','9999'],
+
     Custom:[from||'0000',to||'9999']
+
   }[period];
+
 }
 
+
+/* DASHBOARD HELPERS */
+
 const card=(l,v,s='')=>
-  `<div class="c"><small>${l}</small><b class="n">${v}</b><small>${s}</small></div>`;
+  `<div class="c">
+    <small>${l}</small>
+    <b class="n">${v}</b>
+    <small>${s}</small>
+  </div>`;
 
 const goal=(l,a,b)=>
   `<div class="c">
     <small>${l}</small>
     <b class="n">${pc(a,b)}</b>
-    <div class="bar"><i style="width:${b?100*a/b:0}%"></i></div>
+    <div class="bar">
+      <i style="width:${b?100*a/b:0}%"></i>
+    </div>
     <small>${a} of ${b} merchants</small>
   </div>`;
 
@@ -494,13 +663,15 @@ const names=()=>Object.fromEntries(
 );
 
 const newest=a=>[...a].sort((x,y)=>
-  (y['Loan Request Timestamp']||'').localeCompare(x['Loan Request Timestamp']||'')
+  (y['Loan Request Timestamp']||'')
+    .localeCompare(x['Loan Request Timestamp']||'')
 );
 
 const loan=l=>
   `<div class="c">
     <b>${esc(names()[l['Merchant Wallet']]||'Not in list')}</b><br>
-    <small>0${esc(l['Merchant Wallet'])}, requested ${day(l['Loan Request Timestamp'])}</small><br>
+    <small>0${esc(l['Merchant Wallet'])},
+    requested ${day(l['Loan Request Timestamp'])}</small><br>
     ${esc(l['Loan Request Status']||'Pending')}
     <small>FF: ${esc(l['FF Recommendation Status'])}</small>
     ${l['Loan Received Amount']?
@@ -508,36 +679,77 @@ const loan=l=>
       <small>outstanding ${tk(+l['Outstanding Amount']||0)}</small>`:''}
   </div>`;
 
+
+/* MERCHANT LIST */
+
 function list(){
+
   const q=query.toLowerCase();
 
   return (db.merchants||[])
-    .filter(m=>(m.name+m.wallet+m.address).toLowerCase().includes(q))
+
+    .filter(m=>
+      `${m.name||''} ${m.wallet||''} ${m.address||''}`
+        .toLowerCase()
+        .includes(q)
+    )
+
     .map(m=>
       `<details class="c">
-        <summary>${esc(m.name)} <small>${esc(m.state)}</small></summary>
-        <small>0${esc(m.wallet)}<br>${esc(m.address)}</small>
-        ${newest((db.loans||[]).filter(l=>l['Merchant Wallet']===m.wallet)).map(loan).join('')}
+        <summary>
+          ${esc(m.name)}
+          <small>${esc(m.state)}</small>
+        </summary>
+
+        <small>
+          0${esc(m.wallet)}<br>
+          ${esc(m.address)}
+        </small>
+
+        ${newest(
+          (db.loans||[]).filter(
+            l=>l['Merchant Wallet']===m.wallet
+          )
+        ).map(loan).join('')}
+
       </details>`
     )
+
     .join('')||'<p class="m">No merchants found.</p>';
+
 }
 
-/* Dashboard */
+
+/* MAIN DASHBOARD */
 
 function draw(){
+
   if(!db)return;
 
-  const tabs=['Home','Merchants','Loans',...(db.role==='admin'?['Upload']:[])];
+  const tabs=[
+    'Home',
+    'Merchants',
+    'Loans',
+    ...(db.role==='admin'?['Upload'] : [])
+  ];
 
-  if(!tabs.includes(tab))tab='Home';
+  if(!tabs.includes(tab)){
+    tab='Home';
+  }
 
   $('nav').innerHTML=tabs.map(t=>
-    `<button class="${t===tab?'on':''}" onclick="tab='${t}';draw()">${t}</button>`
+    `<button class="${t===tab?'on':''}"
+      onclick="tab='${t}';draw()">${t}</button>`
   ).join('');
 
   const [a,b]=range();
-  const s=stats(db.merchants||[],db.loans||[],a,b);
+
+  const s=stats(
+    db.merchants||[],
+    db.loans||[],
+    a,
+    b
+  );
 
   const filter=
     `<select onchange="period=this.value;draw()">
@@ -545,162 +757,316 @@ function draw(){
         `<option ${p===period?'selected':''}>${p}</option>`
       ).join('')}
     </select>`+
+
     (period==='Custom'?
       `<div class="g">
-        <input type="date" value="${from}" onchange="from=this.value;draw()">
-        <input type="date" value="${to}" onchange="to=this.value;draw()">
+        <input type="date"
+          value="${from}"
+          onchange="from=this.value;draw()">
+
+        <input type="date"
+          value="${to}"
+          onchange="to=this.value;draw()">
       </div>`:''
     );
 
   let h='';
 
+
+  /* HOME */
+
   if(tab==='Home'){
+
     const months=[
-      ...new Set((db.loans||[]).map(l=>day(l['Loan Request Timestamp']).slice(0,7)))
-    ].sort().reverse();
+      ...new Set(
+        (db.loans||[]).map(
+          l=>day(l['Loan Request Timestamp']).slice(0,7)
+        )
+      )
+    ].filter(Boolean).sort().reverse();
 
     h=filter+
+
       goal('Application achievement',s.applied,s.eligible)+
+
       goal('Disbursement achievement',s.got,s.applied)+
+
       `<div class="g">
+
         ${card('Disbursed amount',tk(s.amount),s.disbursed+' loans')}
+
         ${card('Applications',s.requests)}
+
         ${card('Approved',s.approved)}
+
         ${card('Rejected',s.rejected)}
+
         ${card('Pending',s.pending)}
+
         ${card('Cancelled or expired',s.closed)}
+
       </div>
+
       <h2>FF recommendation</h2>
+
       <div class="c">
-        ${Object.entries(s.ff).map(([k,v])=>`${esc(k)}: <b>${v}</b>`).join('<br>')||'No requests in this period.'}
+        ${Object.entries(s.ff)
+          .map(([k,v])=>`${esc(k)}: <b>${v}</b>`)
+          .join('<br>')||'No requests in this period.'}
       </div>
+
       <h2>Monthly performance</h2>
+
       <table>
-        <tr><th>Month</th><th>Applied</th><th>Loans</th><th>Amount</th></tr>
+
+        <tr>
+          <th>Month</th>
+          <th>Applied</th>
+          <th>Loans</th>
+          <th>Amount</th>
+        </tr>
+
         ${months.map(m=>{
-          const x=stats(db.merchants||[],db.loans||[],m+'-01',m+'-31');
+
+          const x=stats(
+            db.merchants||[],
+            db.loans||[],
+            m+'-01',
+            m+'-31'
+          );
+
           return `<tr>
             <td>${m}</td>
             <td>${pc(x.applied,x.eligible)}</td>
             <td>${x.disbursed}</td>
             <td>${tk(x.amount)}</td>
           </tr>`;
+
         }).join('')}
+
       </table>`;
+
   }
+
+
+  /* MERCHANTS */
 
   if(tab==='Merchants'){
-    h=`<input placeholder="Search name, wallet or area"
-      value="${esc(query)}"
-      oninput="query=this.value;$('#l').innerHTML=list()">
-      <div id="l">${list()}</div>`;
+
+    h=`
+      <input
+        placeholder="Search name, wallet or area"
+        value="${esc(query)}"
+        oninput="query=this.value;$('#l').innerHTML=list()">
+
+      <div id="l">${list()}</div>
+    `;
+
   }
+
+
+  /* LOANS */
 
   if(tab==='Loans'){
+
     h=filter+
-      (newest((db.loans||[]).filter(l=>{
-        const d=day(l['Loan Request Timestamp']);
-        return d>=a&&d<=b;
-      })).map(loan).join('')||
+
+      (newest(
+        (db.loans||[]).filter(l=>{
+
+          const d=day(l['Loan Request Timestamp']);
+
+          return d>=a&&d<=b;
+
+        })
+      ).map(loan).join('')||
+
       '<p class="m">No requests in this period.</p>');
+
   }
 
+
+  /* ADMIN UPLOAD */
+
   if(tab==='Upload'&&db.role==='admin'){
-    h=`<select id="kind">
+
+    h=`
+      <select id="kind">
         <option value="daily">Daily loan report</option>
         <option value="eligible">Eligible merchant list</option>
       </select>
-      <input type="file" accept=".csv,.xlsx,.xls" onchange="pick(this.files[0])">
+
+      <input
+        type="file"
+        accept=".csv,.xlsx,.xls"
+        onchange="pick(this.files[0])">
+
       <div id="pre"></div>
+
       <h2>Upload history</h2>
+
       ${[...(db.uploads||[])].reverse().map(u=>
         `<div class="c">
           ${esc(u.file)}<br>
-          <small>${esc(u.time.slice(0,10))} by ${esc(u.user)}:
-          ${u.added} new, ${u.updated} updated, ${u.removed} removed</small>
+          <small>
+            ${esc((u.time||'').slice(0,10))}
+            by ${esc(u.user)}:
+            ${u.added} new,
+            ${u.updated} updated,
+            ${u.removed} removed
+          </small>
         </div>`
-      ).join('')}`;
+      ).join('')}
+    `;
+
   }
 
   $('main').innerHTML=h;
+
 }
 
-/* File upload - Admin only */
+
+/* FILE UPLOAD - ADMIN ONLY */
 
 async function pick(f){
-  if(!f||db.role!=='admin')return;
+
+  if(!f||!db||db.role!=='admin')return;
 
   try{
+
     say('Checking file...');
 
     const buf=await f.arrayBuffer();
+
     const csv=/\.csv$/i.test(f.name);
 
-    const wb=XLSX.read(csv?new TextDecoder().decode(buf):buf,{
-      type:csv?'string':'array',
-      raw:true
-    });
+    const wb=XLSX.read(
+      csv?new TextDecoder().decode(buf):buf,
+      {
+        type:csv?'string':'array',
+        raw:true
+      }
+    );
 
     const rows=XLSX.utils.sheet_to_json(
       wb.Sheets[wb.SheetNames[0]],
-      {raw:false,defval:''}
+      {
+        raw:false,
+        defval:''
+      }
     );
 
-    const hash=[...new Uint8Array(
-      await crypto.subtle.digest('SHA-256',buf)
-    )].map(x=>x.toString(16).padStart(2,'0')).join('');
+    const hash=[
+      ...new Uint8Array(
+        await crypto.subtle.digest('SHA-256',buf)
+      )
+    ].map(x=>x.toString(16).padStart(2,'0')).join('');
 
     pending={
+
       action:'upload',
+
       kind:$('#kind').value,
+
       file:f.name,
+
       hash,
+
       rows,
-      reportDate:(f.name.match(/\d{4}-\d\d-\d\d/)||[''])[0]
+
+      reportDate:
+        (f.name.match(/\d{4}-\d\d-\d\d/)||[''])[0]
+
     };
 
-    const r=await api({...pending,dry:true});
+    const r=await api({
+      ...pending,
+      dry:true
+    });
 
     $('#pre').innerHTML=
+
       `<div class="c">
-        ${r.rows} rows: ${r.added} new, ${r.updated} updated, ${r.removed} removed.<br>
-        ${esc(r.warning||'')}
+
+        ${r.rows} rows:
+        ${r.added} new,
+        ${r.updated} updated,
+        ${r.removed} removed.
+
+        <br>${esc(r.warning||'')}
+
       </div>
-      <button class="p" onclick="save(${!!r.warning})">
+
+      <button class="p"
+        onclick="save(${!!r.warning})">
+
         ${r.warning?'Confirm and save':'Save upload'}
+
       </button>`;
 
     say('');
 
   }catch(e){
+
     $('#pre').innerHTML='';
+
     say('Upload error: '+e.message);
+
   }
+
 }
 
+
+/* SAVE UPLOAD */
+
 async function save(force){
-  if(db.role!=='admin')return;
+
+  if(!db||db.role!=='admin'||!pending)return;
 
   $('#pre').innerHTML='';
 
   try{
+
     say('Saving...');
-    await api({...pending,force});
+
+    await api({
+      ...pending,
+      force
+    });
+
     await load();
+
+    if(db&&db.role==='admin'){
+      tab='Upload';
+      draw();
+    }
+
+    say('Upload completed successfully.');
+
   }catch(e){
+
     say('Save error: '+e.message);
+
   }
+
 }
 
-/* Initial state */
+
+/* INITIALIZATION */
 
 window.addEventListener('load',()=>{
+
   showLogin();
 
   if('serviceWorker' in navigator){
-    navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+    navigator.serviceWorker.register('sw.js')
+      .catch(()=>{});
+
   }
+
 });
+
 </script>
 </body>
 </html>
